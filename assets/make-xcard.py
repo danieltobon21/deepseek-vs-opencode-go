@@ -18,11 +18,11 @@ SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" vie
 <g font-family="Helvetica,Arial,sans-serif">
 <text x="72" y="120" font-size="22" letter-spacing="5" fill="#9AA2B1">TOBON DIGITAL · BENCHMARK</text>
 
-<text x="72" y="290" font-size="82" font-weight="bold" fill="#ECEEF2">Same model.</text>
+<text x="72" y="290" font-size="82" font-weight="bold" fill="#ECEEF2">Same checkpoint.</text>
 <text x="72" y="382" font-size="82" font-weight="bold" fill="#ECEEF2">Same accuracy.</text>
 <text x="72" y="474" font-size="82" font-weight="bold" fill="#FF5A1F">Slower relay.</text>
 
-<text x="72" y="556" font-size="27" fill="#9AA2B1">DeepSeek API vs OpenCode Go · 1,176 requests</text>
+<text x="72" y="556" font-size="27" fill="#9AA2B1">DeepSeek API vs OpenCode Go · build 1214 · 1,176 requests</text>
 <text x="72" y="596" font-size="27" fill="#9AA2B1">72 tasks × 8 runs · deterministic grading</text>
 
 <line x1="72" y1="660" x2="1008" y2="660" stroke="#2C313B" stroke-width="2"/>
@@ -35,7 +35,7 @@ SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" vie
 
 <line x1="72" y1="890" x2="1008" y2="890" stroke="#2C313B" stroke-width="2"/>
 
-<text x="72" y="1002" font-size="76" font-weight="bold" fill="#FF5A1F">+{over:.0f}%</text>
+<text x="72" y="1002" font-size="76" font-weight="bold" fill="#FF5A1F">{over/100+1:.1f}×</text>
 <text x="72" y="1042" font-size="24" fill="#9AA2B1">median latency</text>
 
 <text x="560" y="1002" font-size="76" font-weight="bold" fill="#FF5A1F">{slow:.1f}×</text>
@@ -43,7 +43,7 @@ SVG = f"""<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" vie
 
 <line x1="72" y1="1110" x2="1008" y2="1110" stroke="#2C313B" stroke-width="2"/>
 
-<text x="72" y="1196" font-size="30" fill="#ECEEF2">The weights are identical — the wire is not.</text>
+<text x="72" y="1196" font-size="30" fill="#ECEEF2">Same checkpoint, same accuracy — the relay is slower.</text>
 <text x="72" y="1246" font-size="27" fill="#9AA2B1">Full methodology, raw JSONL and numbers:</text>
 <text x="72" y="1292" font-size="31" fill="#FF5A1F">deepseek-vs-opencode-go.pages.dev</text>
 </g></svg>"""

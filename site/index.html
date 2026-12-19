@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DeepSeek API vs OpenCode Go — same model, different latency</title>
-<meta name="description" content="Reproducible A/B test of DeepSeek's direct API against the OpenCode Go relay: 1,176 requests, deterministic grading, quality, latency and cost.">
+<title>DeepSeek API vs OpenCode Go — same build 1214, different latency</title>
+<meta name="description" content="Reproducible A/B test of DeepSeek's direct API against the OpenCode Go relay on the 14-Dec-2026 build (1214): 1,176 requests, deterministic grading, quality, latency and cost.">
 <link rel="canonical" href="https://deepseek-vs-opencode-go.pages.dev/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="DeepSeek API vs OpenCode Go: same model, different latency">
-<meta property="og:description" content="1,176 requests, deterministic grading. Quality identical within noise; the relay adds 28% latency and 2.5x on long prompts.">
+<meta property="og:title" content="DeepSeek API vs OpenCode Go: same build 1214, different latency">
+<meta property="og:description" content="1,176 requests, deterministic grading on build 1214. Quality identical within noise; the relay adds 2.5x median latency and 1.8x on 58K-token prompts.">
 <meta property="og:image" content="https://deepseek-vs-opencode-go.pages.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="DeepSeek API vs OpenCode Go: same model, different latency">
-<meta name="twitter:description" content="1,176 requests, deterministic grading. Same weights, same accuracy, higher latency.">
+<meta name="twitter:title" content="DeepSeek API vs OpenCode Go: same build 1214, different latency">
+<meta name="twitter:description" content="1,176 requests, deterministic grading. Same checkpoint, same accuracy, higher latency.">
 <meta name="twitter:image" content="https://deepseek-vs-opencode-go.pages.dev/og.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
@@ -68,68 +68,92 @@ footer{margin:64px 0 40px;padding-top:22px;border-top:1px solid var(--line);colo
 <body>
 <header><div class="wrap"><div class="brand"><i></i> Tobon Digital · Benchmark</div></div></header>
 <main class="wrap">
-  <h1>DeepSeek&nbsp;API vs OpenCode&nbsp;Go:<br><span>same model, different latency</span></h1>
-  <p class="lede">There is a persistent claim that the OpenCode Go relay serves a worse DeepSeek than the direct API.
-  I tested it: 1,176 requests, deterministic graders, identical prompts. The model behind both endpoints is the same one.
-  What you actually feel is the wire.</p>
+  <h1>DeepSeek&nbsp;API vs OpenCode&nbsp;Go:<br><span>same build, different latency</span></h1>
+  <p class="lede">Updated for <strong>DeepSeek-V4.1-Flash-1214</strong> (14 Dec 2026). There is a persistent claim that the
+  OpenCode Go relay serves a worse DeepSeek than the direct API. I tested it again: 1,176 requests, deterministic graders,
+  identical prompts. Both endpoints serve the same checkpoint — and the accuracy is inside the noise. What you actually
+  feel is the wire.</p>
 
   <div class="stats">
-    <div class="stat"><b class="pair">98.6% / 98.8%</b><span>accuracy: direct vs Go, 576 calls each</span></div>
-    <div class="stat"><b>+28%</b><span>median latency on short prompts</span></div>
-    <div class="stat"><b>2.6×</b><span>slower on a 58K-token prompt</span></div>
-    <div class="stat"><b class="pair">$0.15 / $0.60</b><span>per 1M in/out — the rate both bill internally</span></div>
+    <div class="stat"><b class="pair">99.0% / 99.3%</b><span>accuracy: direct vs Go, 576 calls each</span></div>
+    <div class="stat"><b>2.5×</b><span>median latency on short prompts (0.80s → 2.00s)</span></div>
+    <div class="stat"><b>1.8×</b><span>slower on a 58K-token prompt</span></div>
+    <div class="stat"><b>-30%</b><span>fewer output tokens than the 1017 build (direct)</span></div>
   </div>
 
   <h2>What was measured</h2>
-  <p>Two endpoints, one model family: <code>api.deepseek.com/v1</code> with <code>deepseek-flash</code> and
-  <code>opencode.ai/zen/go/v1</code> with <code>deepseek-v4.1-flash</code>. Same prompts, same <code>max_tokens</code>,
-  <code>temperature=0</code>, run eight times per task. Grading is programmatic — numeric answers, parsed JSON,
-  generated code executed against test cases, tool-call arguments inspected — so no model judges another model.</p>
+  <p>Two endpoints, one checkpoint: <code>api.deepseek.com/v1</code> with <code>deepseek-flash</code> and
+  <code>opencode.ai/zen/go/v1</code> with <code>deepseek-v4.1-flash</code> (<code>canonical_id</code>
+  <code>deepseek/deepseek-v4.1-flash-1214</code>). Same prompts, same <code>max_tokens</code>,
+  <code>temperature=0</code>, run eight times per task on the same task seed as the November test. Grading is
+  programmatic — numeric answers, parsed JSON, generated code executed against test cases, tool-call arguments
+  inspected — so no model judges another model.</p>
   <p>72 tasks across seven categories, plus two probes: a 58K-token needle and a 20-tool selection test.
-  A separate logprob probe (one token, <code>top_logprobs=10</code>) fingerprints the engine itself.</p>
+  A separate logprob probe (one token, <code>top_logprobs=10</code>) fingerprints the engine itself, and a
+  streaming probe measures time-to-first-byte and throughput. A new probe tests Go's
+  <code>deepseek-v4.1-flash-fast</code> variant.</p>
 
   <h2>Quality</h2>
   <div class="card">
   <table>
     <tr><th>Category</th><th class="num">Direct</th><th class="num">OpenCode Go</th><th class="num delta">Δ points</th></tr>
-    <tr><td>Arithmetic</td><td class='num'>99.4%</td><td class='num'>100.0%</td><td class='num delta flat'>+0.6</td></tr>
+    <tr><td>Arithmetic</td><td class='num'>100.0%</td><td class='num'>100.0%</td><td class='num delta flat'>+0.0</td></tr>
 <tr><td>Logic</td><td class='num'>100.0%</td><td class='num'>100.0%</td><td class='num delta flat'>+0.0</td></tr>
 <tr><td>Instruction following</td><td class='num'>100.0%</td><td class='num'>100.0%</td><td class='num delta flat'>+0.0</td></tr>
 <tr><td>JSON schema</td><td class='num'>100.0%</td><td class='num'>100.0%</td><td class='num delta flat'>+0.0</td></tr>
-<tr><td>Code generation</td><td class='num'>90.6%</td><td class='num'>92.2%</td><td class='num delta up'>+1.6</td></tr>
-<tr><td>Tool calling</td><td class='num'>100.0%</td><td class='num'>98.8%</td><td class='num delta down'>-1.2</td></tr>
-<tr><td>64K context</td><td class='num'>96.9%</td><td class='num'>96.9%</td><td class='num delta flat'>+0.0</td></tr>
-    <tr><td><strong>All</strong></td><td class="num"><strong>98.6%</strong></td><td class="num"><strong>98.8%</strong></td><td class="num delta flat"><strong>+0.2</strong></td></tr>
+<tr><td>Code generation</td><td class='num'>95.3%</td><td class='num'>96.9%</td><td class='num delta up'>+1.6</td></tr>
+<tr><td>Tool calling</td><td class='num'>96.2%</td><td class='num'>97.5%</td><td class='num delta up'>+1.2</td></tr>
+<tr><td>Long context (~17K)</td><td class='num'>100.0%</td><td class='num'>100.0%</td><td class='num delta flat'>+0.0</td></tr>
+    <tr><td><strong>All</strong></td><td class="num"><strong>99.0%</strong></td><td class="num"><strong>99.3%</strong></td><td class="num delta flat"><strong>+0.3</strong></td></tr>
   </table>
   </div>
-  <p class="note">95% confidence intervals overlap across every category. The difference is inside the noise.</p>
+  <p class="note">95% confidence intervals overlap across every category. The difference is inside the noise —
+  and both are now close to the ceiling of this suite.</p>
 
-  <h2>The model is the same model</h2>
-  <p>Asking both endpoints for one token with logprobs shows the identical top-1 token on 8 of 9 prompts, a median
-  |Δlogprob| around 1e-5, and 4 of 5 shared tokens in the top-5. Different weights, a different quantization or a
-  different tokenizer would show up here immediately. It does not.</p>
-  <p>What does differ is sampling bookkeeping: neither endpoint is deterministic at <code>temperature=0</code>
-  (31% and 32% of tasks varied across eight repetitions), so anyone comparing single responses is comparing noise.</p>
+  <h2>New build vs the previous one</h2>
+  <p>Same tasks, same seed, so the comparison is paired. The December build wins a bit on accuracy and, more
+  visibly, writes <strong>~30% fewer output tokens</strong> (and reasoning tokens) for the same answers.</p>
+  <div class="card">
+  <table>
+    <tr><th>Build</th><th class="num">Direct</th><th class="num">OpenCode Go</th></tr>
+    <tr><td>V4.1-Flash-1017 (2 Nov 2026)</td><td class="num">98.61%</td><td class="num">98.78%</td></tr>
+    <tr><td><strong>V4.1-Flash-1214 (18 Dec 2026)</strong></td><td class="num"><strong>98.96%</strong></td><td class="num"><strong>99.31%</strong></td></tr>
+    <tr><td>Output tokens, whole suite (588 calls/side)</td><td class="num">113,826 → 79,551 (-30%)</td><td class="num">115,481 → 83,645 (-28%)</td></tr>
+  </table>
+  </div>
+  <p class="note">DeepSeek also claims big jumps on long-horizon agent benchmarks (THU-ResearchMath 65.7 vs 42.7,
+  Terminal Bench 4.1 61.1, OSWorld V2.1 83.3). This suite is short, deterministic tasks and does not test that.</p>
+
+  <h2>Same checkpoint — but no longer bit-identical</h2>
+  <p>Asking both endpoints for one token with logprobs returns the identical top-1 token on 8 of 8
+  prompts where both answered. But the agreement is no longer bit-exact like it was for the October build: the median
+  |Δlogprob| is 3.6e-04 (then ~1e-5) and 4 of 5 top tokens overlap. Same checkpoint, different
+  serving path: the 1214 model was trained on Nvidia and Ascend GPUs and the relay routes between backend cells.</p>
+  <p>Four of 12 logprob probes through Go failed before retries: two returned
+  <code>400 logprobs are not supported by the cell router yet</code> and two came back with logprobs stripped.</p>
+  <p>Neither endpoint is deterministic at <code>temperature=0</code> (39% of tasks varied across eight repetitions on
+  direct, 44% on Go), so anyone comparing single responses is comparing noise.</p>
 
   <h2>Latency</h2>
   <div class="legend"><span><i style="background:#ECEEF2"></i>Direct</span><span><i style="background:#FF5A1F"></i>OpenCode Go</span></div>
   <div class="card"><div class="bar-row"><span class="bar-label">Median, chat</span>
-          <div class="bar-track"><span class="bar direct" style="width:78%"></span><b>1.48s</b></div>
-          <div class="bar-track"><span class="bar go" style="width:100%"></span><b>1.89s</b></div></div>
+          <div class="bar-track"><span class="bar direct" style="width:40%"></span><b>0.80s</b></div>
+          <div class="bar-track"><span class="bar go" style="width:100%"></span><b>2.00s</b></div></div>
 <div class="bar-row"><span class="bar-label">p90, chat</span>
-          <div class="bar-track"><span class="bar direct" style="width:68%"></span><b>2.74s</b></div>
-          <div class="bar-track"><span class="bar go" style="width:100%"></span><b>4.04s</b></div></div>
+          <div class="bar-track"><span class="bar direct" style="width:32%"></span><b>1.34s</b></div>
+          <div class="bar-track"><span class="bar go" style="width:100%"></span><b>4.21s</b></div></div>
 <div class="bar-row"><span class="bar-label">First token (stream)</span>
-          <div class="bar-track"><span class="bar direct" style="width:47%"></span><b>0.42s</b></div>
-          <div class="bar-track"><span class="bar go" style="width:100%"></span><b>0.89s</b></div></div>
+          <div class="bar-track"><span class="bar direct" style="width:25%"></span><b>0.40s</b></div>
+          <div class="bar-track"><span class="bar go" style="width:100%"></span><b>1.62s</b></div></div>
 <div class="bar-row"><span class="bar-label">58K-token prompt</span>
-          <div class="bar-track"><span class="bar direct" style="width:38%"></span><b>2.27s</b></div>
-          <div class="bar-track"><span class="bar go" style="width:100%"></span><b>5.91s</b></div></div></div>
-  <p class="note">Median of all graded calls, plus the streaming probe. Throughput follows the same pattern:
-  140 tok/s direct vs 97 tok/s through the relay.</p>
-  <p>The penalty grows with the prompt. On short chats it is a few hundred milliseconds; at 58K tokens it is
-  three seconds per call. In a long agent session — dozens of calls per task — that is the difference the user
-  actually perceives as "the model got worse".</p>
+          <div class="bar-track"><span class="bar direct" style="width:56%"></span><b>1.38s</b></div>
+          <div class="bar-track"><span class="bar go" style="width:100%"></span><b>2.48s</b></div></div></div>
+  <p class="note">Median of all graded calls, plus the streaming probe. Streaming total for ~700 tokens:
+  3.73s direct vs
+  10.68s through the relay. Throughput:
+  235 tok/s direct vs 65 tok/s relay (Go's own throughput varied widely, 61–145 tok/s across runs).</p>
+  <p>The relay is now the slower path by roughly 2.5× on short chats and 1.8× on 58K-token prompts. In a long agent
+  session — dozens of calls per task — that is the difference the user perceives as "the model got worse".</p>
 
   <h2>Cost</h2>
   <p>Both endpoints bill the same internal rate: <strong>$0.15 per million input tokens</strong> (cache miss),
@@ -148,18 +172,33 @@ footer{margin:64px 0 40px;padding-top:22px;border-top:1px solid var(--line);colo
   <p class="note">A $10/month plan breaks even against off-peak pay-as-you-go at roughly
   12,322 turns per month for this workload.</p>
 
+  <h2>Go's new "fast" variant</h2>
+  <p>Go now also sells <code>deepseek-v4.1-flash-fast</code>, the same 1214 checkpoint at double the list price
+  ($0.30 / $1.20 per 1M). It is genuinely fast: 477 tok/s against 128 tok/s for
+  the standard Go route and 216 tok/s direct in the same probe. The catch is in the
+  billing metadata: the relay credited the plan at <strong>3× list_cost</strong> for fast, versus 0.6× for the
+  normal route — it drains the plan about 5× faster per listed token. Worth it only if latency is critical.</p>
+  <div class="card">
+  <table>
+    <tr><th>Streaming probe (same prompt, 3 reps)</th><th class="num">TTFB</th><th class="num">Total</th><th class="num">Throughput</th></tr>
+    <tr><td>Direct <code>deepseek-flash</code></td><td class="num">0.41s</td><td class="num">3.32s</td><td class="num">216 tok/s</td></tr>
+    <tr><td>Go <code>deepseek-v4.1-flash</code></td><td class="num">0.56s</td><td class="num">6.43s</td><td class="num">128 tok/s</td></tr>
+    <tr><td>Go <code>deepseek-v4.1-flash-fast</code></td><td class="num">0.51s</td><td class="num">2.40s</td><td class="num"><strong>477 tok/s</strong></td></tr>
+  </table>
+  </div>
+
   <h2>Where the relay really differs</h2>
   <ul>
-    <li><strong>Prefix cache is tied to the session id.</strong> With a fresh id per request, <code>cached_tokens</code>
-    stays at zero; with a stable one it caches normally (measured: 4,608 of 4,720 tokens). Clients that generate a new
-    session id per call pay full input price every time.</li>
-    <li><strong>Reasoning tokens disappear on <code>/responses</code>.</strong> The relay reports
-    <code>reasoning_tokens: 0</code> while the model clearly reasons; <code>/chat/completions</code> reports them
-    correctly. Answers are identical, accounting is not.</li>
-    <li><strong>Logprobs are partially supported.</strong> Some requests land on a backend that answers
-    <code>400 logprobs are not supported by the cell router yet</code>, and only content logprobs come back.</li>
-    <li><strong>It trims reasoning.</strong> With the same <code>reasoning_effort</code>, Go spends 10–15% fewer
-    reasoning tokens than the direct API — invisible on these tasks, relevant if you rely on deep thinking.</li>
+    <li><strong><code>x-opencode-session</code> is now mandatory.</strong> Requests without that header fail with
+    <code>400 MissingSessionID</code> ("cannot be routed efficiently"). Previously it only affected cache accounting.</li>
+    <li><strong>Logprobs are still partially supported.</strong> Some requests land on a backend that answers
+    <code>400 logprobs are not supported by the cell router yet</code> (intermittent — retries went through), and
+    some return no logprobs at all.</li>
+    <li><strong>The fast route spends plan quota at a different rate.</strong> 0.6× list_cost on the standard route,
+    3× on <code>deepseek-v4.1-flash-fast</code>.</li>
+    <li><strong>Reasoning tokens still differ.</strong> In the effort probe (low/high/max, six tasks each) both endpoints
+    answered 6/6 at every level; this time the reasoning-token ordering was not monotonic and Go spent roughly the same
+    or slightly more reasoning tokens than direct, unlike the 1017 build.</li>
   </ul>
 
   <h2>What this does not prove</h2>
@@ -168,15 +207,17 @@ footer{margin:64px 0 40px;padding-top:22px;border-top:1px solid var(--line);colo
   subjective long-form writing: the suite is deliberately deterministic so the result can be checked by anyone.</p>
 
   <h2>Verdict</h2>
-  <p><strong>If the complaint is "the answers are worse", the data says no: it is the same model with the same
-  accuracy.</strong> If the complaint is "it feels slower", that is real and measurable — +28% on short
-  prompts, 2.6× on 58K-token ones. Choose on latency and cost, not on quality.</p>
+  <p><strong>If the complaint is "the answers are worse", the data says no for the 1214 build: same checkpoint,
+  same accuracy within noise.</strong> If the complaint is "it feels slower", that is real and measurable —
+  2.5× median latency and 1.8× on 58K-token prompts. If you need speed on Go, the fast variant
+  buys it, but the plan pays for it five times faster. Choose on latency and cost, not on quality.</p>
 
   <footer>
-    <p>Run on 2 November 2026 · 1,176 requests · every graded number on this page is recomputed from the raw
-    JSONL published with the code. The streaming speed test, the 58K and 20-tool probes and the logprob
-    fingerprint come from <code>run.py --speed</code>, <code>hard.py</code> and <code>fingerprint.py</code>;
-    rerun those to reproduce them. Benchmark and analysis by Tobon Digital.</p>
+    <p>Run on 18 December 2026 on DeepSeek-V4.1-Flash-1214 · 1,176 requests in the suite (plus fingerprint, streaming,
+    effort and fast-variant probes) · every graded number on this page is recomputed from the raw JSONL published with
+    the code. The streaming speed test, the 58K and 20-tool probes, the logprob fingerprint and the fast-variant probe
+    come from <code>run.py --speed</code>, <code>hard.py</code>, <code>fingerprint.py</code> and
+    <code>extra_fast.py</code>; rerun those to reproduce them. Benchmark and analysis by Tobon Digital.</p>
     <p><a href="https://github.com/danieltobon21/deepseek-vs-opencode-go">Source, raw data and reproduction steps →</a></p>
   </footer>
 </main>
